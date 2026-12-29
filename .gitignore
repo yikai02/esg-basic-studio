@@ -1,0 +1,9 @@
+.DS_Store
+__pycache__/
+*.pyc
+.wrangler/
+cloudflare-worker/.wrangler/
+
+raw/pdfs/*.pdf
+raw/explanations/src_chunk_*.json
+raw/canonical_for_explanations.json
