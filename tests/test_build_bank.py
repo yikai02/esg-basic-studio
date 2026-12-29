@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import difflib
 import json
 import pathlib
+import re
 import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -82,6 +84,31 @@ class TestBuildBank(unittest.TestCase):
         self.assertTrue(PDF_PATH.exists(), "GoodNotes guide PDF must exist")
         self.assertGreater(PDF_PATH.stat().st_size, 150_000)
         self.assertEqual(PDF_PATH.read_bytes()[:5], b"%PDF-")
+
+    def test_dedup_answer_consistency_and_c101_balance(self) -> None:
+        all_syn = {"以上皆是", "選項abc皆是", "abc皆是", "皆是", "甲乙丙丁皆是", "甲乙丙丁"}
+        none_syn = {"以上皆非", "選項abc皆非", "abc皆非", "皆非"}
+        by_grp: dict[str, list[dict]] = {}
+        for q in self.bank["questions"]:
+            if q["dedupGroup"]:
+                by_grp.setdefault(q["dedupGroup"], []).append(q)
+        for gid, members in by_grp.items():
+            norm_ans = [
+                re.sub(r"[\s.,;:!?、，。；：！？（）()「」『』《》\"'\-–—_/\\·•▪]+", "", m["o"]["ABCD".index(m["a"])]).lower()
+                for m in members
+            ]
+            ref = norm_ans[0]
+            for other in norm_ans[1:]:
+                ok = (
+                    ref == other
+                    or (ref in all_syn and other in all_syn)
+                    or (ref in none_syn and other in none_syn)
+                    or difflib.SequenceMatcher(None, ref, other).ratio() >= 0.72
+                )
+                self.assertTrue(ok, f"Dedup group {gid} has mismatched answers: {norm_ans}")
+
+        c101_canon = sum(1 for q in self.bank["questions"] if q["canonical"] and q["tp"].startswith("C101"))
+        self.assertLess(c101_canon, 65, f"C101 canonical count too high ({c101_canon}); classifier may have regressed")
 
 
 if __name__ == "__main__":

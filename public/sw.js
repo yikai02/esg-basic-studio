@@ -1,4 +1,4 @@
-const CACHE_NAME = 'esg-basic-studio-v1';
+const CACHE_NAME = 'esg-basic-studio-v2';
 const PRECACHE_ASSETS = [
   './',
   './index.html',

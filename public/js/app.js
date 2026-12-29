@@ -3,6 +3,7 @@
  * Editorial Financial Slate-Teal PWA workspace:
  * 9-chapter guide, focus/sheet drilling, 80-Q 90-min mock exam,
  * Leitner spaced repetition weakness tracker, GoodNotes A4 print & audit report.
+ * Every layout class aligns 1:1 with Hallmark styles.css.
  */
 
 import {
@@ -317,6 +318,7 @@ function renderQuestionCard(q, displayNum, opts = {}) {
   const validList = Array.isArray(q.va) && q.va.length > 0 ? q.va : [q.a];
 
   const chips = [
+    `<span class="q-num-badge">Q${displayNum}</span>`,
     `<span class="tag-chip is-official">${esc(ORG_LABELS[q.org] || q.org)}</span>`,
     `<span class="tag-chip">${esc(q.ptitle)} #${q.n}</span>`,
     q.edition === '115-new'
@@ -359,28 +361,28 @@ function renderQuestionCard(q, displayNum, opts = {}) {
     return `
       <button type="button" class="${cls.join(' ')}" data-action="${actionAttr}" data-k="${esc(q.k)}" data-o="${letter}" ${locked ? 'disabled' : ''} aria-pressed="${isPicked}">
         <span class="opt-key">${letter}</span>
-        <span class="opt-text">${esc(optText)}</span>
+        <span>${esc(optText)}</span>
       </button>`;
   }).join('');
 
   const showExpl = !mockMode && (submitted || revealed);
   let verdictHtml = '';
   if (submitted) {
-    if (submitted.outcome === 'correct') verdictHtml = `<div class="expl-verdict is-ok">作答正確 — 官方解答：${esc(submitted.expected)}</div>`;
-    else if (submitted.outcome === 'peeked') verdictHtml = `<div class="expl-verdict is-peek">已先檢視解答（不計入純答對率）— 官方解答：${esc(submitted.expected)}</div>`;
-    else verdictHtml = `<div class="expl-verdict is-err">作答錯誤（你選 ${esc(submitted.selected)}，官方解答：${esc(submitted.expected)}）— 已排入今日複習</div>`;
+    if (submitted.outcome === 'correct') verdictHtml = `<span class="result-note is-right">作答正確 — 官方解答：${esc(submitted.expected)}</span>`;
+    else if (submitted.outcome === 'peeked') verdictHtml = `<span class="result-note is-peeked">已先檢視解答（不計入純答對率）— 官方解答：${esc(submitted.expected)}</span>`;
+    else verdictHtml = `<span class="result-note is-wrong">作答錯誤（你選 ${esc(submitted.selected)}，官方解答：${esc(submitted.expected)}）— 已排入今日複習</span>`;
   } else if (revealed) {
-    verdictHtml = `<div class="expl-verdict is-peek">官方解答：${esc(validList.join(' / '))}（本題已標記為偷看，不會提升熟練度）</div>`;
+    verdictHtml = `<span class="result-note is-peeked">官方解答：${esc(validList.join(' / '))}（本題已標記為偷看，不會提升熟練度）</span>`;
   }
 
   const yamolUrl = buildYamolSearchUrl(q.q);
   const explHtml = showExpl
     ? `
-      <div class="expl-panel">
-        ${verdictHtml}
-        <p class="expl-body">${esc(q.ex || '尚無解析資料，可點擊下方按鈕至阿摩討論區查詢口訣。')}</p>
+      <div class="exp-panel">
+        <div class="exp-title">${verdictHtml}</div>
+        <div>${esc(q.ex || '尚無解析資料，可點擊下方按鈕至阿摩討論區查詢口訣。')}</div>
         <div class="expl-footer-row">
-          <span class="expl-source">來源：${esc(ORG_LABELS[q.org] || q.org)} ${esc(q.ptitle)} 第 ${q.n} 題${q.dupPeers && q.dupPeers.length ? `｜同群組另見於 ${esc(q.dupPeers.join('、'))}` : ''}</span>
+          <span style="font-size: var(--text-xs); color: var(--color-muted);">來源：${esc(ORG_LABELS[q.org] || q.org)} ${esc(q.ptitle)} 第 ${q.n} 題${q.dupPeers && q.dupPeers.length ? `｜同群組另見於 ${esc(q.dupPeers.join('、'))}` : ''}</span>
           <a class="yamol-link-btn" href="${esc(yamolUrl)}" target="_blank" rel="noopener">
             <span>在阿摩查詢口訣／討論</span>${ICONS.external}
           </a>
@@ -390,9 +392,9 @@ function renderQuestionCard(q, displayNum, opts = {}) {
 
   const noteBoxHtml = !mockMode
     ? `
-      <div class="note-panel">
+      <div class="note-box">
         <label for="note-${esc(q.k)}">個人筆記（自動保存並雲端同步）</label>
-        <textarea id="note-${esc(q.k)}" class="note-textarea" data-note-for="${esc(q.k)}" placeholder="記錄法規對照、易混淆選項或自己的口訣…">${esc(noteText)}</textarea>
+        <textarea id="note-${esc(q.k)}" class="field-textarea" data-note-for="${esc(q.k)}" placeholder="記錄法規對照、易混淆選項或自己的口訣…">${esc(noteText)}</textarea>
       </div>`
     : '';
 
@@ -427,10 +429,10 @@ function renderQuestionCard(q, displayNum, opts = {}) {
 
   return `
     <article class="q-card" id="qcard-${esc(q.k)}">
+      <h2 class="q-stem">${esc(q.q)}</h2>
       <div class="q-meta-row">${chips.join('')}</div>
       ${alertsHtml}
-      <h2 class="q-stem"><span class="q-num">Q${displayNum}.</span>${esc(q.q)}</h2>
-      <div class="opts">${optionsHtml}</div>
+      <div class="opt-list">${optionsHtml}</div>
       ${actionsHtml}
       ${explHtml}
       ${noteBoxHtml}
@@ -603,28 +605,40 @@ function renderPracticeView() {
   const topics = [...new Set(baseQs.map((q) => q.tp))].sort((a, b) => a.localeCompare(b));
   const papers = app.bank.papers;
 
-  const domainButtons = [
+  const domainPills = [
     { key: '', label: '全部領域' },
     ...Object.entries(DOMAIN_NAMES).map(([k, v]) => ({ key: k, label: `${k} ${v}` })),
   ]
     .map(
-      (b) => `<button type="button" class="toggle-chip" data-dm="${esc(b.key)}" aria-pressed="${app.filters.domain === b.key}">${esc(b.label)}</button>`
+      (b) => `<button type="button" class="subject-pill" data-dm="${esc(b.key)}" aria-pressed="${app.filters.domain === b.key}">${esc(b.label)}</button>`
     )
     .join('');
 
-  const railButtons = app.filtered
+  const railDots = app.filtered
     .map((q, idx) => {
       const rec = app.state.records[q.k];
       const sub = app.submitted[q.k];
-      const cls = ['rail-cell'];
-      if (sub) cls.push(sub.outcome === 'correct' ? 'is-ok' : sub.outcome === 'wrong' ? 'is-err' : 'is-peek');
+      const cls = ['q-dot'];
+      if (sub) cls.push(sub.outcome === 'correct' ? 'is-right' : sub.outcome === 'wrong' ? 'is-wrong' : 'is-peeked');
       else if (rec && rec.attempts > 0) {
-        cls.push(rec.lastOutcome === 'correct' ? 'is-ok' : rec.lastOutcome === 'wrong' ? 'is-err' : 'is-peek');
+        cls.push(rec.lastOutcome === 'correct' ? 'is-right' : rec.lastOutcome === 'wrong' ? 'is-wrong' : 'is-peeked');
       }
       if (app.state.settings.viewMode === 'focus' && idx === app.focusIdx) cls.push('is-current');
       return `<button type="button" class="${cls.join(' ')}" data-action="jumpQ" data-idx="${idx}" aria-label="第 ${idx + 1} 題">${idx + 1}</button>`;
     })
     .join('');
+
+  const activeAdvCount = [
+    Boolean(app.filters.paperId),
+    Boolean(app.filters.topic),
+    Boolean(app.filters.tag),
+    app.filters.status !== 'all',
+    Boolean(app.filters.highFreqOnly),
+    Boolean(app.filters.hasAlert),
+    !app.state.settings.dedup,
+    !app.state.settings.hideSuperseded,
+    app.filters.topicCodes.length > 0,
+  ].filter(Boolean).length;
 
   let mainBodyHtml = '';
   if (app.filtered.length === 0) {
@@ -632,7 +646,7 @@ function renderPracticeView() {
       <div class="state-box">
         <h3>目前篩選條件下沒有題目</h3>
         <p>可清除篩選條件或切換至「全部 10 份官方真題」繼續練習。</p>
-        <div class="state-actions">
+        <div style="display: flex; gap: var(--space-xs); flex-wrap: wrap; justify-content: center;">
           <button type="button" class="btn btn-primary btn-sm" data-action="clearFilters">清除篩選條件</button>
           <button type="button" class="btn btn-sm" data-action="showAllEditions">顯示全部 10 份真題</button>
         </div>
@@ -649,10 +663,10 @@ function renderPracticeView() {
     const start = app.sheetPage * SHEET_PAGE_SIZE;
     const slice = app.filtered.slice(start, start + SHEET_PAGE_SIZE);
     mainBodyHtml = `
-      <div class="sheet-stack">
+      <div>
         ${slice.map((q, i) => renderQuestionCard(q, start + i + 1, { showFocusNav: false })).join('')}
       </div>
-      <div class="sheet-pager">
+      <div class="pager">
         <button type="button" class="btn btn-sm" data-action="sheetPrev" ${app.sheetPage === 0 ? 'disabled' : ''}>上一頁</button>
         <span class="meta-stat">第 <strong>${app.sheetPage + 1} / ${totalPages}</strong> 頁（共 ${app.filtered.length} 題）</span>
         <button type="button" class="btn btn-sm" data-action="sheetNext" ${app.sheetPage >= totalPages - 1 ? 'disabled' : ''}>下一頁</button>
@@ -663,64 +677,93 @@ function renderPracticeView() {
     <div class="view-head">
       <h1>專注刷題工作台</h1>
       <div class="view-meta">
-        <span class="meta-stat">進度 <strong>${stats.attempted} / ${stats.total}</strong></span>
+        <span class="meta-stat">篩選結果 <strong>${app.filtered.length}</strong> 題</span>
+        <span class="meta-stat">總進度 <strong>${stats.attempted} / ${stats.total}</strong></span>
         <span class="meta-stat">純答對率 <strong>${stats.accuracy}</strong></span>
         <span class="meta-stat">到期複習 <strong>${stats.dueCount}</strong></span>
       </div>
     </div>
 
-    <section class="filter-bar" aria-label="題庫篩選條件">
-      <div class="filter-row">
-        ${domainButtons}
-        <select id="selEdition" class="field-select" style="width: auto; max-width: 245px;" aria-label="版本範圍">
-          ${Object.entries(EDITION_LABELS).map(([k, v]) => `<option value="${k}" ${app.state.settings.edition === k ? 'selected' : ''}>${v}</option>`).join('')}
-        </select>
-        <select id="selPaper" class="field-select" style="width: auto; max-width: 205px;" aria-label="指定試卷">
-          <option value="">全部官方試卷</option>
-          ${papers.map((p) => `<option value="${esc(p.id)}" ${app.filters.paperId === p.id ? 'selected' : ''}>${esc(p.shortTitle)}</option>`).join('')}
-        </select>
-        <select id="selTopic" class="field-select" style="width: auto; max-width: 215px;" aria-label="官方小節">
-          <option value="">全部 17 小節</option>
-          ${topics.map((t) => `<option value="${esc(t)}" ${app.filters.topic === t ? 'selected' : ''}>${esc(t)}</option>`).join('')}
-        </select>
+    <div class="filter-bar" aria-label="主要篩選條件">
+      <div class="subject-pills" role="group" aria-label="四大官方領域">${domainPills}</div>
+      <select id="selEdition" class="field-select" style="width: auto; max-width: 245px;" aria-label="版本範圍">
+        ${Object.entries(EDITION_LABELS).map(([k, v]) => `<option value="${k}" ${app.state.settings.edition === k ? 'selected' : ''}>${v}</option>`).join('')}
+      </select>
+      <input type="search" id="inpSearch" class="field-input search-input" value="${esc(app.filters.search)}" placeholder="搜尋關鍵字（如 CBAM、SFDR、漂綠）…" aria-label="搜尋題目">
+      <button type="button" class="toggle-chip" data-toggle="viewMode" aria-pressed="${app.state.settings.viewMode === 'sheet'}">${app.state.settings.viewMode === 'focus' ? '整卷清單' : '單題專注'}</button>
+    </div>
+
+    <details class="adv-filters" ${activeAdvCount > 0 ? 'open' : ''}>
+      <summary>
+        <span>進階篩選：試卷 / 17 小節 / 高頻重複 / 法規警示</span>
+        ${activeAdvCount > 0 ? `<span class="tag-chip is-official">已套用 ${activeAdvCount} 項條件</span>` : ''}
+      </summary>
+      <div class="adv-grid">
+        <div class="field-group">
+          <label for="selPaper">指定官方試卷</label>
+          <select id="selPaper" class="field-select">
+            <option value="">全部官方試卷</option>
+            ${papers.map((p) => `<option value="${esc(p.id)}" ${app.filters.paperId === p.id ? 'selected' : ''}>${esc(p.shortTitle)}</option>`).join('')}
+          </select>
+        </div>
+        <div class="field-group">
+          <label for="selTopic">官方 17 小節</label>
+          <select id="selTopic" class="field-select">
+            <option value="">全部 17 小節</option>
+            ${topics.map((t) => `<option value="${esc(t)}" ${app.filters.topic === t ? 'selected' : ''}>${esc(t)}</option>`).join('')}
+          </select>
+        </div>
+        <div class="field-group">
+          <label for="selTag">主題標籤</label>
+          <select id="selTag" class="field-select">
+            <option value="">全部標籤</option>
+            ${Object.entries(TAG_LABELS).map(([k, v]) => `<option value="${k}" ${app.filters.tag === k ? 'selected' : ''}>${v}</option>`).join('')}
+          </select>
+        </div>
+        <div class="field-group">
+          <label for="selStatus">作答狀態</label>
+          <select id="selStatus" class="field-select">
+            <option value="all" ${app.filters.status === 'all' ? 'selected' : ''}>所有狀態</option>
+            <option value="unseen" ${app.filters.status === 'unseen' ? 'selected' : ''}>尚未作答</option>
+            <option value="due" ${app.filters.status === 'due' ? 'selected' : ''}>今日到期複習</option>
+            <option value="wrong" ${app.filters.status === 'wrong' ? 'selected' : ''}>曾經答錯</option>
+            <option value="starred" ${app.filters.status === 'starred' ? 'selected' : ''}>星號重點</option>
+            <option value="hasNote" ${app.filters.status === 'hasNote' ? 'selected' : ''}>含個人筆記</option>
+            <option value="mastered" ${app.filters.status === 'mastered' ? 'selected' : ''}>已熟練</option>
+          </select>
+        </div>
       </div>
-      <div class="filter-row">
-        <select id="selTag" class="field-select" style="width: auto;" aria-label="主題標籤">
-          <option value="">全部標籤</option>
-          ${Object.entries(TAG_LABELS).map(([k, v]) => `<option value="${k}" ${app.filters.tag === k ? 'selected' : ''}>${v}</option>`).join('')}
-        </select>
-        <select id="selStatus" class="field-select" style="width: auto;" aria-label="練習狀態">
-          <option value="all" ${app.filters.status === 'all' ? 'selected' : ''}>所有狀態</option>
-          <option value="unseen" ${app.filters.status === 'unseen' ? 'selected' : ''}>尚未作答</option>
-          <option value="due" ${app.filters.status === 'due' ? 'selected' : ''}>今日到期複習</option>
-          <option value="wrong" ${app.filters.status === 'wrong' ? 'selected' : ''}>曾經答錯</option>
-          <option value="starred" ${app.filters.status === 'starred' ? 'selected' : ''}>星號重點</option>
-          <option value="hasNote" ${app.filters.status === 'hasNote' ? 'selected' : ''}>含個人筆記</option>
-          <option value="mastered" ${app.filters.status === 'mastered' ? 'selected' : ''}>已熟練</option>
-        </select>
+      <div style="display: flex; flex-wrap: wrap; gap: var(--space-xs); padding-bottom: var(--space-sm); align-items: center;">
         <button type="button" class="toggle-chip" data-toggle="dedup" aria-pressed="${app.state.settings.dedup}">去重折疊</button>
         <button type="button" class="toggle-chip" data-toggle="hideSuperseded" aria-pressed="${app.state.settings.hideSuperseded}">隱藏過時法規</button>
         <button type="button" class="toggle-chip" data-toggle="highFreqOnly" aria-pressed="${app.filters.highFreqOnly}">僅高頻重複</button>
         <button type="button" class="toggle-chip" data-toggle="hasAlert" aria-pressed="${app.filters.hasAlert}">含勘誤警示</button>
-        <button type="button" class="toggle-chip" data-toggle="viewMode" aria-pressed="${app.state.settings.viewMode === 'sheet'}">${app.state.settings.viewMode === 'focus' ? '切換整卷清單' : '切換單題專注'}</button>
-        <input type="search" id="inpSearch" class="field-input" style="flex: 1 1 180px; min-width: 160px;" value="${esc(app.filters.search)}" placeholder="搜尋關鍵字（如 CBAM、SFDR、漂綠）…" aria-label="搜尋題目">
+        ${app.filters.topicCodes && app.filters.topicCodes.length > 0 ? `
+          <span class="tag-chip is-freq mono">鎖定講義小節：${esc(app.filters.topicCodes.join('、'))}</span>
+          <button type="button" class="btn btn-sm" data-action="clearTopicCodes">解除鎖定</button>` : ''}
+        ${activeAdvCount > 0 ? '<button type="button" class="btn btn-sm" data-action="clearFilters">重設篩選</button>' : ''}
       </div>
-      ${app.filters.topicCodes && app.filters.topicCodes.length > 0 ? `
-        <div class="filter-row" style="font-size: var(--text-xs); color: var(--color-accent-text);">
-          <span>目前聚焦講義對應小節：<strong class="mono">${esc(app.filters.topicCodes.join('、'))}</strong></span>
-          <button type="button" class="btn btn-sm" data-action="clearTopicCodes">解除小節鎖定</button>
-        </div>` : ''}
-    </section>
+    </details>
 
     <div class="practice-layout">
-      <aside class="rail" aria-label="題號導覽">
-        <div class="rail-head">
-          <h2>題號導覽</h2>
-          <span class="meta-stat"><strong>${app.filtered.length}</strong> 題</span>
-        </div>
-        <div class="rail-grid">${railButtons}</div>
-      </aside>
       <div class="practice-main">${mainBodyHtml}</div>
+      <aside class="practice-rail" aria-label="練習概況與題號導覽">
+        <h2 class="rail-section-head">練習概況與題號導覽</h2>
+        <div class="kpi-pair">
+          <div class="kpi-cell">
+            <span class="kpi-value">${stats.accuracy}</span>
+            <span class="kpi-label">純答對率</span>
+          </div>
+          <div class="kpi-cell">
+            <span class="kpi-value">${stats.dueCount}</span>
+            <span class="kpi-label">今日到期</span>
+          </div>
+        </div>
+        <div class="q-grid">${railDots}</div>
+        <div class="shortcut-hint">
+          快捷鍵：<span class="kbd">1-4</span> 選答 · <span class="kbd">Enter</span> 提交/下題 · <span class="kbd">S</span> 加星 · <span class="kbd">R</span> 看答案 · <span class="kbd">?</span> 說明
+        </div>
+      </aside>
     </div>`;
 }
 
@@ -747,7 +790,7 @@ function startMockTimer() {
     const tEl = $('#mockTimerVal');
     if (tEl) {
       tEl.textContent = formatTimer(app.mock.remainingSec);
-      tEl.classList.toggle('is-urgent', app.mock.remainingSec <= 300);
+      tEl.classList.toggle('is-low', app.mock.remainingSec <= 300);
     }
     if (app.mock.remainingSec <= 0) {
       finishMockExam(true);
@@ -830,29 +873,29 @@ function renderMockView() {
     const unanswered = keys.length - answeredCount;
     const gridBtns = keys
       .map((x, idx) => {
-        const cls = ['rail-cell'];
-        if (app.mock.answers[x]) cls.push('is-ok');
-        if (app.mock.flags[x]) cls.push('is-peek');
+        const cls = ['q-dot'];
+        if (app.mock.answers[x]) cls.push('is-right');
+        if (app.mock.flags[x]) cls.push('is-flagged');
         if (idx === app.mock.currentIdx) cls.push('is-current');
         return `<button type="button" class="${cls.join(' ')}" data-action="mockJump" data-idx="${idx}">${idx + 1}</button>`;
       })
       .join('');
 
     return `
-      <div class="mock-head">
+      <div class="mock-bar">
         <div>
-          <h1 style="font-size: var(--text-section); margin: 0;">${esc(app.mock.title)}</h1>
-          <span class="meta-stat">已作答 <strong>${answeredCount} / ${keys.length}</strong> 題</span>
+          <strong style="font-family: var(--font-display); font-size: var(--text-title);">${esc(app.mock.title)}</strong>
+          <span class="meta-stat" style="margin-inline-start: var(--space-sm);">已作答 <strong>${answeredCount} / ${keys.length}</strong> 題</span>
         </div>
-        <div class="mock-timer-wrap">
-          <span id="mockTimerVal" class="mock-timer num ${app.mock.remainingSec <= 300 ? 'is-urgent' : ''}">${formatTimer(app.mock.remainingSec)}</span>
+        <div style="display: flex; align-items: center; gap: var(--space-sm); flex-wrap: wrap;">
+          <span id="mockTimerVal" class="mock-timer num ${app.mock.remainingSec <= 300 ? 'is-low' : ''}">${formatTimer(app.mock.remainingSec)}</span>
           <button type="button" class="btn btn-primary btn-sm" data-action="mockSubmit">交卷計分</button>
           <button type="button" class="btn btn-sm" data-action="exitMock">放棄離開</button>
         </div>
       </div>
 
       ${app.mockPendingSubmit ? `
-        <div class="alert-band is-danger" style="margin-bottom: var(--space-md); display: flex; align-items: center; justify-content: space-between; gap: var(--space-sm); flex-wrap: wrap;">
+        <div class="alert-band is-danger" style="display: flex; align-items: center; justify-content: space-between; gap: var(--space-sm); flex-wrap: wrap;">
           <span>尚有 <strong>${unanswered}</strong> 題未作答（本測驗答錯不倒扣，建議全部作答）。確定現在交卷嗎？</span>
           <div style="display: flex; gap: var(--space-xs);">
             <button type="button" class="btn btn-danger btn-sm" data-action="mockConfirmSubmit">確定交卷</button>
@@ -861,10 +904,6 @@ function renderMockView() {
         </div>` : ''}
 
       <div class="practice-layout">
-        <aside class="rail" aria-label="模擬考題號卡">
-          <div class="rail-head"><h2>答題卡</h2><span class="meta-stat">${keys.length} 題</span></div>
-          <div class="rail-grid">${gridBtns}</div>
-        </aside>
         <div class="practice-main">
           ${renderQuestionCard(q, app.mock.currentIdx + 1, {
             mockMode: true,
@@ -874,6 +913,15 @@ function renderMockView() {
             isLast: app.mock.currentIdx === keys.length - 1,
           })}
         </div>
+        <aside class="practice-rail" aria-label="模擬考題號卡">
+          <h2 class="rail-section-head">答題卡（${keys.length} 題）</h2>
+          <div class="kpi-pair">
+            <div class="kpi-cell"><span class="kpi-value">${answeredCount}</span><span class="kpi-label">已作答</span></div>
+            <div class="kpi-cell"><span class="kpi-value">${unanswered}</span><span class="kpi-label">未作答</span></div>
+          </div>
+          <div class="q-grid">${gridBtns}</div>
+          <div class="shortcut-hint">支援 <span class="kbd">1-4</span> / <span class="kbd">A-D</span> 作答與 <span class="kbd">←</span> <span class="kbd">→</span> 切題；黃色底線代表已標記待覆查。</div>
+        </aside>
       </div>`;
   }
 
@@ -898,6 +946,32 @@ function renderMockView() {
       )
       .join('');
 
+    const wrongResults = (app.mock.results || []).filter((r) => !r.correct);
+    const wrongReviewHtml = wrongResults.length > 0
+      ? `<details class="adv-filters" open style="margin-top: var(--space-md);">
+          <summary><span>本次模擬考錯題與未答逐題解析（共 ${wrongResults.length} 題）</span></summary>
+          <div style="display: grid; gap: var(--space-sm); padding-bottom: var(--space-md);">
+            ${wrongResults.map((r) => {
+              const q = app.byKey.get(r.k);
+              if (!q) return '';
+              const yamolUrl = buildYamolSearchUrl(q.q);
+              return `<div class="exp-panel" style="margin-top: 0;">
+                <div class="exp-title">
+                  <span class="mono">${esc(q.k)}</span>
+                  <span class="result-note is-wrong">你選 ${esc(r.selected || '未作答')} ／ 官方解答 ${esc(r.expected)}</span>
+                </div>
+                <div style="font-weight: 700; margin-bottom: var(--space-2xs);">${esc(q.q)}</div>
+                <div>${esc(q.ex || '')}</div>
+                <div class="expl-footer-row">
+                  <span style="font-size: var(--text-xs); color: var(--color-muted);">${esc(q.tp)}</span>
+                  <a class="yamol-link-btn" href="${esc(yamolUrl)}" target="_blank" rel="noopener"><span>在阿摩查詢討論</span>${ICONS.external}</a>
+                </div>
+              </div>`;
+            }).join('')}
+          </div>
+        </details>`
+      : '';
+
     return `
       <div class="view-head">
         <h1>模擬考成績與失分診斷</h1>
@@ -906,24 +980,25 @@ function renderMockView() {
           <button type="button" class="btn btn-sm" data-action="gotoWrongQueue">前往錯題複習</button>
         </div>
       </div>
+      <div class="verdict-banner ${ev.passed ? '' : 'is-fail'}">
+        <h3>${ev.passed ? `合格通過！得分 ${ev.score} 分` : `未達合格標準（得分 ${ev.score} 分）`}</h3>
+        <p style="font-size: var(--text-sm); color: var(--color-ink-2);">${esc(ev.ruleText)}</p>
+      </div>
       <div class="kpi-strip">
-        <div class="kpi-stat" style="border-inline-start-color: ${ev.passed ? 'var(--color-success)' : 'var(--color-error)'};">
-          <span class="kpi-stat-value">${ev.score}</span>
-          <span class="kpi-label">${ev.passed ? '恭喜合格（≥ 70 分）' : '未達合格（需 ≥ 70 分）'}</span>
-        </div>
+        <div class="kpi-stat"><span class="kpi-stat-value">${ev.score}</span><span class="kpi-stat-label">總分（滿分 100）</span></div>
         <div class="kpi-stat"><span class="kpi-stat-value">${ev.correct} / ${ev.total}</span><span class="kpi-label">答對題數（門檻 56 題）</span></div>
         <div class="kpi-stat"><span class="kpi-stat-value">${formatTimer(ev.durationUsedSec)}</span><span class="kpi-label">作答耗時</span></div>
         <div class="kpi-stat"><span class="kpi-stat-value">${ev.unanswered}</span><span class="kpi-label">未作答題數</span></div>
       </div>
-      <p style="font-size: var(--text-sm); color: var(--color-muted);">${esc(ev.ruleText)}</p>
       <div class="domain-bars">${domCards}</div>
       <h2 class="section-heading">各小節表現診斷（依正確率由低到高）</h2>
       <div class="table-scroll">
         <table class="data-table">
-          <thead><tr><th>代號</th><th>官方小節</th><th>答對/題數</th><th>正確率</th><th>操作</th></tr></thead>
+          <thead><tr><th>代號</th><th>官方小節</th><th class="num">答對/題數</th><th class="num">正確率</th><th>操作</th></tr></thead>
           <tbody>${secRows}</tbody>
         </table>
-      </div>`;
+      </div>
+      ${wrongReviewHtml}`;
   }
 
   const histRows = (app.state.mockHistory || [])
@@ -948,30 +1023,30 @@ function renderMockView() {
       </div>
     </div>
 
-    <div class="mock-grid">
-      <div class="mock-card">
+    <div class="mock-setup-grid">
+      <div class="mock-option">
         <h3>115/6 新制全真模擬（推薦）</h3>
         <p>優先從 115-3～115-6 新制官方題庫（320 題）抽題，自動排除已更迭法規舊題，最貼近最新命題趨勢。</p>
         <button type="button" class="btn btn-primary" data-action="startMock" data-mode="new_edition">開始新制 80 題</button>
       </div>
-      <div class="mock-card">
+      <div class="mock-option">
         <h3>歷屆均衡精選模擬</h3>
         <p>橫跨 10 份官方公告真題，依四大領域比例（C1:26 / C2:22 / C3:12 / C4:20）均衡隨機抽樣 80 題。</p>
         <button type="button" class="btn btn-primary" data-action="startMock" data-mode="balanced_all">開始均衡 80 題</button>
       </div>
-      <div class="mock-card">
+      <div class="mock-option">
         <h3>指定官方原卷實戰</h3>
         <p>完整還原單一梯次官方考卷（第 1～80 題原序），適合考前計時演練臨場節奏。</p>
         <select id="selMockPaper" class="field-select mock-card-select" aria-label="選擇官方原卷">
           ${app.bank.papers.map((p) => `<option value="${esc(p.id)}" ${app.mockPaperSelect === p.id ? 'selected' : ''}>${esc(p.shortTitle)}${p.edition === '115-new' ? '［新制］' : ''}</option>`).join('')}
         </select>
-        <button type="button" class="btn" style="margin-top: var(--space-xs);" data-action="startMock" data-mode="official_paper">開始原卷 80 題</button>
+        <button type="button" class="btn" data-action="startMock" data-mode="official_paper">開始原卷 80 題</button>
       </div>
     </div>
 
     <h2 class="section-heading">歷次模擬考紀錄</h2>
     ${histRows
-      ? `<div class="table-scroll"><table class="data-table"><thead><tr><th>日期</th><th>模式</th><th>得分</th><th>答對</th><th>結果</th></tr></thead><tbody>${histRows}</tbody></table></div>`
+      ? `<div class="table-scroll"><table class="data-table"><thead><tr><th>日期</th><th>模式</th><th class="num">得分</th><th class="num">答對</th><th>結果</th></tr></thead><tbody>${histRows}</tbody></table></div>`
       : '<div class="state-box"><h3>尚無模擬考紀錄</h3><p>完成第一次 80 題限時模擬後，系統會在此保留歷史分數與弱點診斷。</p></div>'}`;
 }
 
@@ -986,17 +1061,20 @@ function renderWeaknessView() {
   const activeList = app.queueTab === 'due' ? dueList : app.queueTab === 'wrong' ? wrongList : starList;
 
   const diagRows = diags
-    .map(
-      (d) => `<tr>
+    .map((d) => {
+      const pct = d.accuracy === null ? 0 : d.accuracy;
+      const fillCls = d.accuracy === null ? '' : d.accuracy < 60 ? 'is-weak' : d.accuracy < 80 ? 'is-mid' : '';
+      return `<tr>
         <td class="mono">${esc(d.code)}</td>
         <td>${esc(d.domainName)}</td>
         <td>${esc(d.name)}</td>
         <td class="num">${d.attempted} / ${d.total}</td>
         <td class="num">${d.accuracy === null ? '—' : `${d.accuracy}%`}</td>
+        <td style="min-width: 110px;"><div class="meter"><div class="meter-fill ${fillCls}" style="width: ${pct}%;"></div></div></td>
         <td class="num">${d.dueCount}</td>
         <td><button type="button" class="btn btn-sm" data-action="drillTopic" data-tp="${esc(d.tp)}">專項刷題</button></td>
-      </tr>`
-    )
+      </tr>`;
+    })
     .join('');
 
   const qRows = activeList
@@ -1023,20 +1101,20 @@ function renderWeaknessView() {
       </div>
     </div>
 
-    <div class="filter-row" style="margin-bottom: var(--space-sm);">
+    <div class="queue-tabs">
       <button type="button" class="toggle-chip" data-queue="due" aria-pressed="${app.queueTab === 'due'}">今日到期複習（${dueList.length}）</button>
       <button type="button" class="toggle-chip" data-queue="wrong" aria-pressed="${app.queueTab === 'wrong'}">歷史錯題本（${wrongList.length}）</button>
       <button type="button" class="toggle-chip" data-queue="star" aria-pressed="${app.queueTab === 'star'}">星號重點（${starList.length}）</button>
     </div>
 
     ${qRows
-      ? `<div class="table-scroll"><table class="data-table"><thead><tr><th>題號</th><th>小節</th><th>題幹摘要</th><th>紀錄</th><th>操作</th></tr></thead><tbody>${qRows}</tbody></table></div>`
+      ? `<div class="table-scroll"><table class="data-table"><thead><tr><th>題號</th><th>小節</th><th>題幹摘要</th><th class="num">紀錄</th><th>操作</th></tr></thead><tbody>${qRows}</tbody></table></div>`
       : '<div class="state-box" style="margin-bottom: var(--space-md);"><h3>目前此佇列是空的</h3><p>作答答錯的題目會依 Leitner 間隔重複（0 → 1 → 3 → 7 天）自動排入今日複習，先偷看答案的題目不會膨脹純答對率。</p></div>'}
 
     <h2 class="section-heading">17 小節真實正確率排行（排除偷看）</h2>
     <div class="table-scroll">
       <table class="data-table">
-        <thead><tr><th>代號</th><th>領域</th><th>小節名稱</th><th>已做/題數</th><th>純答對率</th><th>到期數</th><th>操作</th></tr></thead>
+        <thead><tr><th>代號</th><th>領域</th><th>小節名稱</th><th class="num">已做/題數</th><th class="num">純答對率</th><th>掌握度</th><th class="num">到期數</th><th>操作</th></tr></thead>
         <tbody>${diagRows}</tbody>
       </table>
     </div>`;
@@ -1274,7 +1352,7 @@ function renderExportView() {
       <div class="export-summary">
         <div class="kpi-stat" style="border-inline-start-color: var(--color-accent);">
           <span class="kpi-stat-value">${selected.length}</span>
-          <span class="kpi-label">符合本次匯出條件之題數</span>
+          <span class="kpi-stat-label">符合本次匯出條件之題數</span>
         </div>
         <button type="button" class="btn btn-primary" data-action="printPdf">${ICONS.print}<span>產生 GoodNotes 精裝 PDF</span></button>
         <button type="button" class="btn" data-action="exportMd">${ICONS.download}<span>匯出 Markdown 筆記檔</span></button>
@@ -1283,17 +1361,17 @@ function renderExportView() {
 
     <h2 class="section-heading">官方 10 份公告 PDF 來源與法規時效透明度報告</h2>
     <div class="kpi-strip">
-      <div class="kpi-stat"><span class="kpi-stat-value">${s.totalPapers}</span><span class="kpi-label">官方公告試卷</span></div>
-      <div class="kpi-stat"><span class="kpi-stat-value">${s.totalQuestions}</span><span class="kpi-label">總收錄題數</span></div>
-      <div class="kpi-stat"><span class="kpi-stat-value">${s.dedupGroups}</span><span class="kpi-label">跨梯次重複群組</span></div>
-      <div class="kpi-stat"><span class="kpi-stat-value">${s.duplicateCopiesCollapsed}</span><span class="kpi-label">折疊重複題數</span></div>
-      <div class="kpi-stat"><span class="kpi-stat-value">${s.revisedAnswers}</span><span class="kpi-label">官方修正/多解題</span></div>
-      <div class="kpi-stat"><span class="kpi-stat-value">${s.explanationsCovered} / ${s.canonicalQuestions}</span><span class="kpi-label">繁中詳解覆蓋</span></div>
+      <div class="kpi-stat"><span class="kpi-stat-value">${s.totalPapers}</span><span class="kpi-stat-label">官方公告試卷</span></div>
+      <div class="kpi-stat"><span class="kpi-stat-value">${s.totalQuestions}</span><span class="kpi-stat-label">總收錄題數</span></div>
+      <div class="kpi-stat"><span class="kpi-stat-value">${s.dedupGroups}</span><span class="kpi-stat-label">跨梯次重複群組</span></div>
+      <div class="kpi-stat"><span class="kpi-stat-value">${s.duplicateCopiesCollapsed}</span><span class="kpi-stat-label">折疊重複題數</span></div>
+      <div class="kpi-stat"><span class="kpi-stat-value">${s.revisedAnswers}</span><span class="kpi-stat-label">官方修正/多解題</span></div>
+      <div class="kpi-stat"><span class="kpi-stat-value">${s.explanationsCovered}/${s.canonicalQuestions}</span><span class="kpi-stat-label">繁中詳解覆蓋</span></div>
     </div>
 
     <h3 class="section-heading" style="font-size: var(--text-title);">已收錄之官方試卷清單（證基會／金研院／保發中心）</h3>
     <div class="table-scroll">
-      <table class="data-table"><thead><tr><th>卷別</th><th>試卷名稱</th><th>版本</th><th>題數</th><th>官方備註</th></tr></thead><tbody>${paperRows}</tbody></table>
+      <table class="data-table"><thead><tr><th>卷別</th><th>試卷名稱</th><th>版本</th><th class="num">題數</th><th>官方備註</th></tr></thead><tbody>${paperRows}</tbody></table>
     </div>
 
     <h3 class="section-heading" style="font-size: var(--text-title);">法規更迭／年度數據異動／官方修正解答警示（${s.alertsTotal} 則）</h3>
@@ -1303,7 +1381,7 @@ function renderExportView() {
 
     <h3 class="section-heading" style="font-size: var(--text-title);">跨梯次高頻重複題前 30 組（共 ${s.dedupGroups} 組）</h3>
     <div class="table-scroll">
-      <table class="data-table"><thead><tr><th>群組</th><th>出現次數</th><th>代表題號</th><th>題幹摘要</th></tr></thead><tbody>${dupRows}</tbody></table>
+      <table class="data-table"><thead><tr><th>群組</th><th class="num">出現次數</th><th>代表題號</th><th>題幹摘要</th></tr></thead><tbody>${dupRows}</tbody></table>
     </div>`;
 }
 
@@ -1562,6 +1640,9 @@ function bindEvents() {
     }
     if (act === 'clearFilters') {
       app.filters = { domain: '', topic: '', topicCodes: [], tag: '', paperId: '', status: 'all', search: '', highFreqOnly: false, hasAlert: false };
+      app.state.settings.dedup = true;
+      app.state.settings.hideSuperseded = true;
+      persist();
       recomputeFiltered(true);
       render();
       return;
@@ -1686,6 +1767,15 @@ function bindEvents() {
       render();
     } else if (t.id === 'selPaper') {
       app.filters.paperId = t.value;
+      // Guard against hidden 0-result state when selected paper is outside active edition filter
+      if (t.value && app.state.settings.edition !== 'all') {
+        const paper = app.bank.papers.find((p) => p.id === t.value);
+        if (paper && paper.edition !== app.state.settings.edition) {
+          app.state.settings.edition = 'all';
+          persist();
+          showToast('已自動切換為「全部 10 份官方真題」以顯示該試卷');
+        }
+      }
       recomputeFiltered(true);
       render();
     } else if (t.id === 'selMockPaper') {
@@ -1855,7 +1945,6 @@ function bindEvents() {
     app.drafts = {};
     app.submitted = {};
     app.revealed = {};
-    // Do not push empty state to shared KV merge endpoint; only clear local storage
     saveState(app.state);
     recomputeFiltered(true);
     render();
@@ -1874,9 +1963,33 @@ function bindEvents() {
       return;
     }
 
+    const lower = e.key.toLowerCase();
+
+    // Active Mock Exam keyboard shortcuts
+    if (app.tab === 'mock' && app.mock && app.mock.status === 'running') {
+      const k = app.mock.keys[app.mock.currentIdx];
+      if (!k) return;
+      if (['1', '2', '3', '4'].includes(e.key) || ['a', 'b', 'c', 'd'].includes(lower)) {
+        e.preventDefault();
+        const letter = ['1', '2', '3', '4'].includes(e.key) ? LETTERS[Number(e.key) - 1] : lower.toUpperCase();
+        app.mock.answers[k] = app.mock.answers[k] === letter ? '' : letter;
+        if (!app.mock.answers[k]) delete app.mock.answers[k];
+        saveMockSession();
+        render();
+      } else if (e.key === 'ArrowLeft' && app.mock.currentIdx > 0) {
+        e.preventDefault();
+        app.mock.currentIdx -= 1;
+        render();
+      } else if (e.key === 'ArrowRight' && app.mock.currentIdx < app.mock.keys.length - 1) {
+        e.preventDefault();
+        app.mock.currentIdx += 1;
+        render();
+      }
+      return;
+    }
+
     if (app.tab !== 'practice' || app.state.settings.viewMode !== 'focus' || app.filtered.length === 0) return;
     const q = app.filtered[app.focusIdx];
-    const lower = e.key.toLowerCase();
 
     if (['1', '2', '3', '4'].includes(e.key)) {
       e.preventDefault();
@@ -2021,7 +2134,7 @@ async function loadData() {
       <div class="state-box">
         <h3>無法載入題庫資料</h3>
         <p>${esc(err.message || '請確認網路連線或重新整理頁面。')}</p>
-        <div class="state-actions">
+        <div style="display: flex; gap: var(--space-xs); justify-content: center;">
           <button type="button" class="btn btn-primary btn-sm" data-action="retryLoad">重新載入</button>
         </div>
       </div>`;
