@@ -50,11 +50,6 @@
         </nav>
 
         <div class="topbar-actions">
-          <button type="button" class="countdown-btn" id="btnExamDate" title="設定目標考試梯次">
-            <span class="countdown-label-text" id="examLabelShort">116-2 金研院</span>
-            <span class="countdown-days num" id="examDays">D-75</span>
-          </button>
-
           <button type="button" class="icon-btn" id="btnShortcuts" aria-label="鍵盤快捷鍵說明" title="鍵盤快捷鍵（?）">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
               <rect x="2" y="5" width="20" height="14" rx="2"></rect>
@@ -109,27 +104,6 @@
 
   <!-- GoodNotes / iPad A4 Print Target -->
   <section id="printSheet" class="print-sheet" aria-hidden="true"></section>
-
-  <!-- Modal: Exam Date & 116年度 Presets -->
-  <dialog id="dlgExam" class="modal" aria-labelledby="dlgExamTitle">
-    <div class="modal-head">
-      <h2 id="dlgExamTitle">目標考試梯次與倒數設定</h2>
-      <button type="button" class="icon-btn" data-close-dialog="dlgExam" aria-label="關閉">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"></path></svg>
-      </button>
-    </div>
-    <div class="modal-body">
-      <p style="font-size: var(--text-sm); color: var(--color-ink-2);">以下為保發中心 116-1 官方簡章公告之 116 年度（2027）全年度 6 次筆試預定時程（證基會／金研院另不定期辦理電腦應試）：</p>
-      <div id="examPresetList" class="preset-list"></div>
-      <div class="field-group">
-        <label for="customExamDate">或自訂電腦應試倒數日期</label>
-        <div style="display: flex; gap: var(--space-xs); flex-wrap: wrap;">
-          <input type="date" id="customExamDate" class="field-input">
-          <button type="button" class="btn btn-primary" id="btnSaveCustomDate">套用日期</button>
-        </div>
-      </div>
-    </div>
-  </dialog>
 
   <!-- Modal: Cross-Device Sync & Backup -->
   <dialog id="dlgSync" class="modal" aria-labelledby="dlgSyncTitle">

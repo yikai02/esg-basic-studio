@@ -7,7 +7,6 @@
  */
 
 import {
-  EXAM_PRESETS,
   DOMAIN_NAMES,
   EDITION_LABELS,
   TAG_LABELS,
@@ -23,7 +22,6 @@ import {
   filterQuestions,
   computeTopicDiagnostics,
   buildMockPaper,
-  daysUntilDate,
   buildYamolSearchUrl,
 } from './quiz-engine.js';
 import {
@@ -263,17 +261,6 @@ function updateTopbar() {
   document.querySelectorAll('.nav-tab').forEach((btn) => {
     btn.setAttribute('aria-selected', String(btn.dataset.tab === app.tab));
   });
-  const shortEl = $('#examLabelShort');
-  const daysEl = $('#examDays');
-  if (shortEl && daysEl) {
-    const label = app.state.settings.examLabel || '目標日';
-    shortEl.textContent = label.replace(/年第(\d+)次/, '-$1').replace(/[（()）]/g, ' ').trim();
-    const d = daysUntilDate(app.state.settings.examDate);
-    if (d === null) daysEl.textContent = '設定日期';
-    else if (d > 0) daysEl.textContent = `D-${d}`;
-    else if (d === 0) daysEl.textContent = '今日應試';
-    else daysEl.textContent = `已過 ${Math.abs(d)} 天`;
-  }
 }
 
 function computeOverviewStats() {
@@ -1225,7 +1212,7 @@ function buildPrintSheetHtml(items) {
   return `
     <div class="print-cover">
       <h1>永續發展基礎能力測驗 個人精裝講義</h1>
-      <p>產出日期：${todayStr}　目標梯次：${esc(app.state.settings.examLabel)}（${esc(app.state.settings.examDate)}）</p>
+      <p>產出日期：${todayStr}</p>
       <table class="print-meta-table">
         <tr><th>匯出範圍</th><td>${esc(scopeLabel)}${app.exportOpts.onlyHighFreq ? '（僅高頻重複題）' : ''}</td><th>總題數</th><td>${items.length} 題</td></tr>
         <tr><th>排版模式</th><td>${app.exportOpts.separateKey ? '題目與解答分離（附錄）' : '題後附答案詳解'}</td><th>手寫留白</th><td>${app.exportOpts.handwriteBox ? '含 Apple Pencil 筆記格' : '緊湊省紙版'}</td></tr>
@@ -1406,24 +1393,6 @@ function render() {
   syncUrl();
 }
 
-function renderExamPresetsDialog() {
-  const list = $('#examPresetList');
-  if (!list) return;
-  list.innerHTML = EXAM_PRESETS.map((p) => {
-    const active = app.state.settings.examDate === p.examDate && app.state.settings.examLabel === p.label;
-    return `
-      <button type="button" class="preset-btn" data-exam-preset="${esc(p.id)}" aria-pressed="${active}">
-        <div>
-          <strong style="display: block; font-size: var(--text-sm);">${esc(p.label)}</strong>
-          <span style="font-size: var(--text-xs); color: var(--color-muted);">報名期間：${esc(p.regWindow)}</span>
-        </div>
-        <span class="mono" style="font-weight: 700; color: var(--color-accent-text);">${esc(p.examDate)}（${esc(p.weekday)}）</span>
-      </button>`;
-  }).join('');
-  const customInput = $('#customExamDate');
-  if (customInput) customInput.value = app.state.settings.examDate || '';
-}
-
 function handleQuestionSubmit(k) {
   const q = app.byKey.get(k);
   if (!q) return;
@@ -1453,21 +1422,6 @@ function bindEvents() {
     if (closeBtn) {
       const d = document.getElementById(closeBtn.dataset.closeDialog);
       if (d) d.close();
-      return;
-    }
-
-    const presetBtn = e.target.closest('[data-exam-preset]');
-    if (presetBtn) {
-      const preset = EXAM_PRESETS.find((p) => p.id === presetBtn.dataset.examPreset);
-      if (preset) {
-        app.state.settings.examDate = preset.examDate;
-        app.state.settings.examLabel = preset.label;
-        persist();
-        updateTopbar();
-        renderExamPresetsDialog();
-        $('#dlgExam').close();
-        showToast(`已設定倒數目標：${preset.label}（${preset.examDate}）`);
-      }
       return;
     }
 
@@ -1832,22 +1786,6 @@ function bindEvents() {
     app.state.settings.theme = effectiveTheme() === 'dark' ? 'light' : 'dark';
     persist();
     applyTheme();
-  });
-
-  $('#btnExamDate').addEventListener('click', () => {
-    renderExamPresetsDialog();
-    $('#dlgExam').showModal();
-  });
-
-  $('#btnSaveCustomDate').addEventListener('click', () => {
-    const val = $('#customExamDate').value;
-    if (!val) return;
-    app.state.settings.examDate = val;
-    app.state.settings.examLabel = '自訂電腦應試日';
-    persist();
-    updateTopbar();
-    $('#dlgExam').close();
-    showToast(`已設定自訂倒數日：${val}`);
   });
 
   $('#btnShortcuts').addEventListener('click', () => $('#dlgShortcuts').showModal());
